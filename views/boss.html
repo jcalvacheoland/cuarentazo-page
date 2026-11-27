@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cuarentazo · Boss</title>
+  <style>
+    :root {
+      --bg: #1c1917; --surface: #292524; --border: #44403c;
+      --text: #fafaf9; --muted: #a8a29e; --accent: #f59e0b; --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+             padding: 16px; border-bottom: 1px solid var(--border); }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    main { max-width: 960px; margin: 0 auto; padding: 16px; }
+    button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+             background: transparent; color: inherit; cursor: pointer; }
+    button.primary { background: var(--accent); color: #1c1917; border: none; font-weight: 600; }
+    button.danger { color: var(--danger); border-color: var(--danger); }
+    button:disabled { opacity: .6; cursor: wait; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tabs button[aria-selected="true"] { background: var(--surface); border-color: var(--accent); }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .toolbar h2 { margin: 0; font-size: 1.1rem; }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+            display: flex; flex-direction: column; gap: 10px; }
+    .card .row { display: flex; align-items: center; gap: 10px; }
+    .card .actions { display: flex; gap: 8px; margin-top: auto; }
+    .card .actions button { flex: 1; padding: 6px 10px; }
+    .avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+              background: var(--border); display: grid; place-items: center; font-weight: 700; color: var(--muted); }
+    .avatar.lg { width: 96px; height: 96px; font-size: 2rem; }
+    .name { font-weight: 600; overflow-wrap: anywhere; }
+    .muted { color: var(--muted); font-size: .9rem; }
+    .badge { display: inline-block; font-size: .75rem; padding: 2px 8px; border-radius: 999px;
+             border: 1px solid var(--border); color: var(--muted); }
+    .badge.warn { border-color: var(--accent); color: var(--accent); }
+    .empty { color: var(--muted); text-align: center; padding: 32px 0; }
+    dialog { background: var(--surface); color: var(--text); border: 1px solid var(--border);
+             border-radius: 12px; padding: 20px; width: min(420px, calc(100vw - 32px)); }
+    dialog::backdrop { background: rgb(0 0 0 / .6); }
+    dialog h3 { margin: 0 0 16px; }
+    form.stack { display: grid; gap: 12px; }
+    label { display: grid; gap: 6px; font-size: .9rem; color: var(--muted); }
+    input, select { font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+                    background: var(--bg); color: var(--text); width: 100%; }
+    .photo-field { display: flex; align-items: center; gap: 12px; }
+    .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .error { color: var(--danger); min-height: 1.2em; margin: 0; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Panel del Boss</h1>
+    <button id="logout">Cerrar sesión</button>
+  </header>
+
+  <main>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="players">Jugadores</button>
+      <button role="tab" aria-selected="false" data-tab="teams">Equipos</button>
+    </div>
+
+    <section id="tab-players">
+      <div class="toolbar">
+        <h2 id="players-count">Jugadores</h2>
+        <button class="primary" id="new-player">+ Nuevo jugador</button>
+      </div>
+      <div class="grid" id="players-list"></div>
+    </section>
+
+    <section id="tab-teams" hidden>
+      <div class="toolbar">
+        <h2 id="teams-count">Equipos</h2>
+        <button class="primary" id="new-team">+ Nuevo equipo</button>
+      </div>
+      <div class="grid" id="teams-list"></div>
+    </section>
+  </main>
+
+  <!-- Formulario de jugador -->
+  <dialog id="player-dialog">
+    <h3 id="player-dialog-title">Nuevo jugador</h3>
+    <form class="stack" id="player-form">
+      <div class="photo-field">
+        <div id="photo-preview"></div>
+        <div style="display:grid; gap:8px; flex:1">
+          <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" />
+          <button type="button" id="remove-photo" hidden>Quitar foto</button>
+        </div>
+      </div>
+      <label>Nombre <input name="name" maxlength="60" required /></label>
+      <label>Equipo <select name="teamId"></select></label>
+      <p class="error" id="player-error"></p>
+      <div class="form-actions">
+        <button type="button" data-close>Cancelar</button>
+        <button type="submit" class="primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Formulario de equipo -->
+  <dialog id="team-dialog">
+    <h3 id="team-dialog-title">Nuevo equipo</h3>
+    <form class="stack" id="team-form">
+      <label>Nombre del equipo <input name="name" maxlength="60" required /></label>
+      <label>Jugador 1 <select name="member1"></select></label>
+      <label>Jugador 2 <select name="member2"></select></label>
+      <p class="error" id="team-error"></p>
+      <div class="form-actions">
+        <button type="button" data-close>Cancelar</button>
+        <button type="submit" class="primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const TEAM_SIZE = 2;
+    const state = { players: [], teams: [] };
+    const $ = (sel) => document.querySelector(sel);
+
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+    function avatar(url, name, size = '') {
+      if (url) return `<img class="avatar ${size}" src="${esc(url)}" alt="" />`;
+      return `<div class="avatar ${size}">${esc((name || '?').charAt(0).toUpperCase())}</div>`;
+    }
+
+    /** Llama a la API. Si la sesión expiró, vuelve al login. */
+    async function api(url, options = {}) {
+      const res = await fetch(url, options);
+      if (res.status === 401) { location.href = '/boss/login'; throw new Error('Sesión expirada'); }
+      if (res.status === 204) return null;
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Algo salió mal');
+      return data;
+    }
+
+    async function load() {
+      [state.players, state.teams] = await Promise.all([api('/api/players'), api('/api/teams')]);
+      renderPlayers();
+      renderTeams();
+    }
+
+    // ---------- Pestañas ----------
+    document.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b === btn));
+        $('#tab-players').hidden = btn.dataset.tab !== 'players';
+        $('#tab-teams').hidden = btn.dataset.tab !== 'teams';
+      });
+    });
+
+    document.querySelectorAll('[data-close]').forEach((btn) =>
+      btn.addEventListener('click', () => btn.closest('dialog').close()));
+
+    // ---------- Jugadores ----------
+    function renderPlayers() {
+      $('#players-count').textContent = `Jugadores (${state.players.length})`;
+      const list = $('#players-list');
+      if (!state.players.length) {
+        list.innerHTML = '<p class="empty">Todavía no hay jugadores.</p>';
+        return;
+      }
+      list.innerHTML = state.players.map((p) => `
+        <article class="card">
+          <div class="row">
+            ${avatar(p.photoUrl, p.name)}
+            <div>
+              <div class="name">${esc(p.name)}</div>
+              ${p.teamName
+                ? `<span class="badge">${esc(p.teamName)}</span>`
+                : '<span class="badge warn">Sin equipo</span>'}
+            </div>
+          </div>
+          <div class="actions">
+            <button data-edit-player="${p.id}">Editar</button>
+            <button class="danger" data-delete-player="${p.id}">Eliminar</button>
+          </div>
+        </article>`).join('');
+    }
+
+    const playerDialog = $('#player-dialog');
+    const playerForm = $('#player-form');
+    let editingPlayer = null;
+    let removePhoto = false;
+
+    function setPreview(url, name) {
+      $('#photo-preview').innerHTML = avatar(url, name, 'lg');
+      $('#remove-photo').hidden = !url;
+    }
+
+    function openPlayerForm(player = null) {
+      editingPlayer = player;
+      removePhoto = false;
+      playerForm.reset();
+      $('#player-error').textContent = '';
+      $('#player-dialog-title').textContent = player ? 'Editar jugador' : 'Nuevo jugador';
+      playerForm.name.value = player?.name ?? '';
+
+      // Solo se ofrecen equipos con lugar (o el equipo actual del jugador)
+      const options = state.teams.map((t) => {
+        const isCurrent = t.id === player?.teamId;
+        const full = t.members.length >= TEAM_SIZE && !isCurrent;
+        return `<option value="${t.id}" ${full ? 'disabled' : ''}>
+          ${esc(t.name)} (${t.members.length}/${TEAM_SIZE})${full ? ' · lleno' : ''}</option>`;
+      });
+      playerForm.teamId.innerHTML = '<option value="">Sin equipo</option>' + options.join('');
+      playerForm.teamId.value = player?.teamId ?? '';
+
+      setPreview(player?.photoUrl, player?.name);
+      playerDialog.showModal();
+    }
+
+    playerForm.photo.addEventListener('change', () => {
+      const file = playerForm.photo.files[0];
+      if (!file) return;
+      removePhoto = false;
+      setPreview(URL.createObjectURL(file), playerForm.name.value);
+    });
+
+    $('#remove-photo').addEventListener('click', () => {
+      removePhoto = true;
+      playerForm.photo.value = '';
+      setPreview(null, playerForm.name.value);
+    });
+
+    playerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submit = playerForm.querySelector('[type=submit]');
+      submit.disabled = true;
+      $('#player-error').textContent = '';
+      const body = new FormData(playerForm);
+      if (!playerForm.photo.files[0]) body.delete('photo');
+      if (removePhoto) body.set('removePhoto', 'true');
+      try {
+        await api(editingPlayer ? `/api/players/${editingPlayer.id}` : '/api/players', {
+          method: editingPlayer ? 'PUT' : 'POST',
+          body,
+        });
+        playerDialog.close();
+        await load();
+      } catch (err) {
+        $('#player-error').textContent = err.message;
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    $('#new-player').addEventListener('click', () => openPlayerForm());
+
+    $('#players-list').addEventListener('click', async (e) => {
+      const editId = e.target.dataset.editPlayer;
+      const deleteId = e.target.dataset.deletePlayer;
+      if (editId) openPlayerForm(state.players.find((p) => p.id === editId));
+      if (deleteId) {
+        const player = state.players.find((p) => p.id === deleteId);
+        if (!confirm(`¿Eliminar a ${player.name}?`)) return;
+        try { await api(`/api/players/${deleteId}`, { method: 'DELETE' }); await load(); }
+        catch (err) { alert(err.message); }
+      }
+    });
+
+    // ---------- Equipos ----------
+    function renderTeams() {
+      $('#teams-count').textContent = `Equipos (${state.teams.length})`;
+      const list = $('#teams-list');
+      if (!state.teams.length) {
+        list.innerHTML = '<p class="empty">Todavía no hay equipos.</p>';
+        return;
+      }
+      list.innerHTML = state.teams.map((t) => {
+        const slots = [...t.members];
+        while (slots.length < TEAM_SIZE) slots.push(null);
+        return `
+          <article class="card">
+            <div class="row" style="justify-content:space-between">
+              <div class="name">${esc(t.name)}</div>
+              ${t.members.length < TEAM_SIZE ? '<span class="badge warn">Incompleto</span>' : ''}
+            </div>
+            ${slots.map((m) => m
+              ? `<div class="row">${avatar(m.photoUrl, m.name)}<span>${esc(m.name)}</span></div>`
+              : `<div class="row"><div class="avatar">?</div><span class="muted">Falta un jugador</span></div>`
+            ).join('')}
+            <div class="actions">
+              <button data-edit-team="${t.id}">Editar</button>
+              <button class="danger" data-delete-team="${t.id}">Eliminar</button>
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    const teamDialog = $('#team-dialog');
+    const teamForm = $('#team-form');
+    let editingTeam = null;
+
+    function openTeamForm(team = null) {
+      editingTeam = team;
+      teamForm.reset();
+      $('#team-error').textContent = '';
+      $('#team-dialog-title').textContent = team ? 'Editar equipo' : 'Nuevo equipo';
+      teamForm.name.value = team?.name ?? '';
+
+      // Se muestran todos; si un jugador ya tiene otro equipo, se indica (y se le cambia al guardar)
+      const options = state.players.map((p) => {
+        const other = p.teamId && p.teamId !== team?.id ? ` (en ${esc(p.teamName)})` : '';
+        return `<option value="${p.id}">${esc(p.name)}${other}</option>`;
+      }).join('');
+      for (const select of [teamForm.member1, teamForm.member2]) {
+        select.innerHTML = '<option value="">— Ninguno —</option>' + options;
+      }
+      teamForm.member1.value = team?.members[0]?.id ?? '';
+      teamForm.member2.value = team?.members[1]?.id ?? '';
+      teamDialog.showModal();
+    }
+
+    teamForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const memberIds = [teamForm.member1.value, teamForm.member2.value].filter(Boolean);
+      if (memberIds.length === 2 && memberIds[0] === memberIds[1]) {
+        $('#team-error').textContent = 'Elige dos jugadores distintos';
+        return;
+      }
+      const submit = teamForm.querySelector('[type=submit]');
+      submit.disabled = true;
+      $('#team-error').textContent = '';
+      try {
+        await api(editingTeam ? `/api/teams/${editingTeam.id}` : '/api/teams', {
+          method: editingTeam ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: teamForm.name.value, memberIds }),
+        });
+        teamDialog.close();
+        await load();
+      } catch (err) {
+        $('#team-error').textContent = err.message;
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    $('#new-team').addEventListener('click', () => openTeamForm());
+
+    $('#teams-list').addEventListener('click', async (e) => {
+      const editId = e.target.dataset.editTeam;
+      const deleteId = e.target.dataset.deleteTeam;
+      if (editId) openTeamForm(state.teams.find((t) => t.id === editId));
+      if (deleteId) {
+        const team = state.teams.find((t) => t.id === deleteId);
+        if (!confirm(`¿Eliminar el equipo ${team.name}? Sus jugadores quedarán sin equipo.`)) return;
+        try { await api(`/api/teams/${deleteId}`, { method: 'DELETE' }); await load(); }
+        catch (err) { alert(err.message); }
+      }
+    });
+
+    // ---------- Sesión ----------
+    $('#logout').addEventListener('click', async () => {
+      await fetch('/api/auth/sign-out', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      location.href = '/boss/login';
+    });
+
+    load().catch((err) => alert(err.message));
+  </script>
+</body>
+</html>
