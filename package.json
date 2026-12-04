@@ -10,7 +10,8 @@
     "start": "bun server.ts",
     "dev": "bun --watch server.ts",
     "typecheck": "tsc",
-    "boss:create": "bun scripts/create-boss.ts"
+    "boss:create": "bun scripts/create-boss.ts",
+    "db:keepalive": "bun scripts/keepalive.ts"
   },
   "dependencies": {
     "@supabase/server": "^1.9.2",

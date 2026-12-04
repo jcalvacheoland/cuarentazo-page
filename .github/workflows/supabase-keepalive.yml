@@ -1,0 +1,22 @@
+name: Mantener Supabase despierto
+
+# El plan gratis pausa el proyecto tras varios días sin actividad.
+# Este cron inserta una fila en db_pings y la vuelve a leer.
+# Secreto requerido en el repo: DATABASE_URL (la URI del session pooler).
+on:
+  schedule:
+    - cron: '20 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.2.20'
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/keepalive.ts
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}

@@ -58,10 +58,17 @@ export async function migrateApp() {
       primary key (round, match_index, side)
     );
 
+    -- Huella del keep-alive: un insert real, no un select 1, para que el plan gratis no pause.
+    create table if not exists db_pings (
+      id bigint generated always as identity primary key,
+      created_at timestamptz not null default now()
+    );
+
     alter table teams enable row level security;
     alter table players enable row level security;
     alter table bracket_settings enable row level security;
     alter table bracket_slots enable row level security;
+    alter table db_pings enable row level security;
     alter table "user" enable row level security;
     alter table "session" enable row level security;
     alter table "account" enable row level security;
@@ -69,19 +76,33 @@ export async function migrateApp() {
   `);
 }
 
-/** Consulta mínima para que Supabase registre actividad y no pause el proyecto. */
+/**
+ * Inserta una fila y la vuelve a leer. Supabase cuenta eso como actividad
+ * y no pausa el proyecto gratis. Borra pings de más de 7 días.
+ */
 export async function pingDb() {
-  await pool.query('select 1');
+  await pool.query(`
+    create table if not exists db_pings (
+      id bigint generated always as identity primary key,
+      created_at timestamptz not null default now()
+    );
+    alter table db_pings enable row level security;
+  `);
+  const inserted = await pool.query<{ id: string }>(`insert into db_pings default values returning id`);
+  const id = inserted.rows[0]?.id;
+  const read = await pool.query(`select id, created_at from db_pings where id = $1`, [id]);
+  if (!read.rowCount) throw new Error('el keep-alive insertó, pero la lectura no encontró la fila');
+  await pool.query(`delete from db_pings where created_at < now() - interval '7 days'`);
 }
 
-const KEEP_ALIVE_MS = 12 * 60 * 60 * 1000; // cada 12 horas
+const KEEP_ALIVE_MS = 6 * 60 * 60 * 1000;
 
-/** Hace un ping a la base de datos al arrancar y luego cada 12 horas. */
+/** Inserta y lee al arrancar y luego cada 6 horas, por si el cron externo no corre. */
 export function startKeepAlive() {
   const ping = async () => {
     try {
       await pingDb();
-      console.log(`[keep-alive] ping a la base de datos OK (${new Date().toISOString()})`);
+      console.log(`[keep-alive] insert y lectura OK (${new Date().toISOString()})`);
     } catch (err) {
       console.error('[keep-alive] falló el ping a la base de datos:', err);
     }
