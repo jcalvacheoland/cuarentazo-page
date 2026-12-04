@@ -46,6 +46,8 @@ export function mountBracket(root, { editable }) {
   let queued = null;
   let liveOn = true;
   let toastTimer = 0;
+  let publicRound = 0;
+  let openTeamId = null;
 
   const teamAt = (round, match, side) => slotMap.get(`${round}:${match}:${side}`) ?? null;
 
@@ -135,7 +137,9 @@ export function mountBracket(root, { editable }) {
           : '';
     const name = team ? team.name : 'Equipo eliminado';
     const pics = team ? `<span class="faces">${faces(team)}</span>` : '';
-    const role = editable ? ` role="button" draggable="true" aria-label="${esc(`${name}, ${where(from)}`)}"` : '';
+    const role = editable
+      ? ` role="button" draggable="true" aria-label="${esc(`${name}, ${where(from)}`)}"`
+      : ` role="button" tabindex="0" aria-label="${esc(name)}"`;
     return `<div class="chip"${role} data-team="${esc(teamId)}"${fromAttr}>${pics}<span class="tname">${esc(name)}</span>${label}</div>`;
   }
 
@@ -170,10 +174,127 @@ export function mountBracket(root, { editable }) {
   function card(teamId, title, champion) {
     const team = teamsById.get(teamId);
     if (!team) return '';
-    return `<article class="leader${champion ? ' champ' : ''}">
+    const open = editable ? '' : ` type="button" data-team="${esc(teamId)}"`;
+    const tag = editable ? 'article' : 'button';
+    return `<${tag} class="leader${champion ? ' champ' : ''}"${open}>
       <span class="faces">${faces(team)}</span>
       <div><p class="who">${esc(title)}</p><div class="tname">${esc(team.name)}</div></div>
-    </article>`;
+    </${tag}>`;
+  }
+
+  function liveTables() {
+    const rounds = matchRounds(state.size);
+    for (let round = 0; round < rounds; round++) {
+      const matches = state.size / 2 ** (round + 1);
+      const pending = [];
+      for (let match = 0; match < matches; match++) {
+        const advanced = teamAt(round + 1, Math.floor(match / 2), match % 2);
+        if (advanced) continue;
+        const home = teamAt(round, match, 0);
+        const away = teamAt(round, match, 1);
+        if (!home && !away) continue;
+        pending.push({ home, away });
+      }
+      if (pending.length) {
+        return {
+          label: roundName(state.size, round),
+          tables: pending.slice(0, 4),
+          waiting: Math.max(0, pending.length - 4),
+        };
+      }
+    }
+    return { label: '', tables: [], waiting: 0 };
+  }
+
+  function sideRow(teamId) {
+    if (!teamId) return '<p class="sim-empty">Por definir</p>';
+    return chip(teamId, null, '');
+  }
+
+  function simHtml() {
+    if (editable || !state) return '';
+    const { label, tables, waiting } = liveTables();
+    const cards = tables.length
+      ? tables.map((table, index) => (
+        `<article class="mesa"><p class="mesa-k">Mesa ${index + 1}</p>${sideRow(table.home)}${sideRow(table.away)}</article>`
+      )).join('')
+      : [1, 2, 3, 4].map((mesa) => (
+        `<article class="mesa is-empty"><p class="mesa-k">Mesa ${mesa}</p><p class="quiet">Libre</p></article>`
+      )).join('');
+    const wait = waiting
+      ? `<p class="quiet sim-wait">Quedan ${waiting} ${waiting === 1 ? 'partido' : 'partidos'} para la siguiente tanda.</p>`
+      : '';
+    return `<section class="sim" aria-label="Simulador">
+      <div class="sim-head">
+        <div>
+          <h2>Simulador</h2>
+          <p>Se juegan 3 o 4 partidas a la vez. Cada mesa es una pareja contra otra.</p>
+        </div>
+        ${label ? `<p class="sim-round">${esc(label)}</p>` : ''}
+      </div>
+      <div class="mesas">${cards}</div>
+      ${wait}
+    </section>`;
+  }
+
+  function roundsHtml() {
+    if (editable || !state) return '';
+    const rounds = matchRounds(state.size);
+    if (publicRound > rounds) publicRound = 0;
+    const labels = Array.from({ length: rounds }, (_, round) => roundName(state.size, round));
+    labels.push('Campeón');
+    const tabs = labels.map((label, index) => (
+      `<button type="button" data-round-tab="${index}" class="${index === publicRound ? 'on' : ''}">${esc(label)}</button>`
+    )).join('');
+    let body = '';
+    if (publicRound >= rounds) {
+      const champId = teamAt(rounds, 0, 0);
+      body = champId ? card(champId, 'Campeón', true) : '<p class="quiet">Por definir</p>';
+    } else {
+      const matches = state.size / 2 ** (publicRound + 1);
+      const items = [];
+      for (let match = 0; match < matches; match++) {
+        items.push(`<article class="phone-match"><p class="phone-kicker">Partido ${match + 1}</p>${slotHtml(publicRound, match, 0)}${slotHtml(publicRound, match, 1)}</article>`);
+      }
+      body = items.join('');
+    }
+    return `<section class="rounds" aria-label="Rondas"><div class="round-tabs">${tabs}</div><div class="round-body">${body}</div></section>`;
+  }
+
+  function howHtml() {
+    if (editable) return '';
+    return `<section class="how" aria-label="Cómo se lee el cuadro">
+      <article><h2>Entran en parejas</h2><p>Cada equipo son dos jugadores. Toca el nombre para verlos.</p></article>
+      <article><h2>De a 3 o 4 mesas</h2><p>En el simulador no juegan todos juntos: salen hasta cuatro partidas a la vez.</p></article>
+      <article><h2>Quien gana, pasa</h2><p>El que clasifica sigue en el cuadro. La última casilla es el campeón.</p></article>
+    </section>`;
+  }
+
+  function paintDialog() {
+    root.querySelector('.team-dialog')?.remove();
+    if (editable || !openTeamId) return;
+    const team = teamsById.get(openTeamId);
+    if (!team) {
+      openTeamId = null;
+      return;
+    }
+    const members = team.members.length
+      ? team.members.map((member) => `<li>${face(member.name, member.photoUrl)}<span>${esc(member.name)}</span></li>`).join('')
+      : '<li class="quiet">Esta pareja todavía no tiene jugadores cargados.</li>';
+    const dialog = document.createElement('div');
+    dialog.className = 'team-dialog';
+    dialog.innerHTML = `<button type="button" class="team-back" data-close-team aria-label="Cerrar"></button>
+      <div class="team-card" role="dialog" aria-modal="true" aria-labelledby="team-dialog-title">
+        <div class="team-card-top">
+          <div>
+            <h2 id="team-dialog-title">${esc(team.name)}</h2>
+            <p>Los dos jugadores de la pareja.</p>
+          </div>
+          <button type="button" class="team-x" data-close-team aria-label="Cerrar">×</button>
+        </div>
+        <ul>${members}</ul>
+      </div>`;
+    root.append(dialog);
   }
 
   function slotLabel(round, match, side) {
@@ -236,22 +357,31 @@ export function mountBracket(root, { editable }) {
 
   function render() {
     const mode = editable ? 'editable' : 'is-public';
+    const eyebrow = editable ? 'Cuarentazo' : 'Eventos Oland';
+    const title = editable ? 'Eliminatorias' : 'Cuarentazo';
+    const sub = editable
+      ? 'Arrastra quién clasifica y quién no.'
+      : 'Eliminatorias en vivo. En el simulador se juegan 3 o 4 partidas a la vez. Toca una pareja para ver quiénes son.';
     root.innerHTML = `<div class="bracket-app ${mode}">
       <header class="top">
         <div>
-          <p class="eyebrow">Cuarentazo</p>
-          <h1>Eliminatorias</h1>
-          <p class="sub">${editable ? 'Arrastra quién clasifica y quién no.' : 'El cuadro se actualiza solo.'}</p>
+          <p class="eyebrow">${eyebrow}</p>
+          <h1>${title}</h1>
+          <p class="sub">${sub}</p>
         </div>
         <span class="live" data-live><i></i><span data-live-text>En vivo</span></span>
       </header>
+      ${state ? simHtml() : ''}
       <div class="leaders">${state ? leadersHtml() : ''}</div>
       ${state && editable ? toolsHtml() : ''}
       <p class="toast" hidden></p>
+      ${state ? roundsHtml() : ''}
       ${state ? `<div class="frame"><div class="board"><svg class="lines"></svg><div class="columns">${boardHtml()}</div></div></div>` : '<p class="quiet">Cargando el cuadro…</p>'}
+      ${state ? howHtml() : ''}
     </div>`;
     if (state) requestAnimationFrame(drawLines);
     setLive(liveOn);
+    paintDialog();
   }
 
   function drawLines() {
@@ -302,7 +432,7 @@ export function mountBracket(root, { editable }) {
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       path.setAttribute('d', d);
       path.setAttribute('fill', 'none');
-      path.setAttribute('stroke', '#d4d4d8');
+      path.setAttribute('stroke', editable ? '#d4d4d8' : '#d9cbb6');
       path.setAttribute('stroke-width', '1.5');
       return path;
     }));
@@ -542,6 +672,23 @@ export function mountBracket(root, { editable }) {
   });
 
   root.addEventListener('click', async (event) => {
+    const tab = event.target.closest?.('[data-round-tab]');
+    if (tab && !editable && root.contains(tab)) {
+      publicRound = Number(tab.dataset.roundTab);
+      render();
+      return;
+    }
+    if (event.target.closest?.('[data-close-team]')) {
+      openTeamId = null;
+      root.querySelector('.team-dialog')?.remove();
+      return;
+    }
+    const teamEl = event.target.closest?.('[data-team]');
+    if (!editable && teamEl && root.contains(teamEl)) {
+      openTeamId = teamEl.dataset.team;
+      paintDialog();
+      return;
+    }
     if (!editable || drag) return;
     const sizeBtn = event.target.closest?.('[data-size]');
     if (sizeBtn) {
@@ -564,6 +711,13 @@ export function mountBracket(root, { editable }) {
       } catch (err) {
         toast(err.message);
       }
+    }
+  });
+
+  root.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && openTeamId) {
+      openTeamId = null;
+      root.querySelector('.team-dialog')?.remove();
     }
   });
 

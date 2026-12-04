@@ -250,3 +250,172 @@ body.dragging-team, body.dragging-team * { cursor: grabbing !important; }
   .top { align-items: flex-start; }
   .help { flex-basis: 100%; }
 }
+
+/* Vista pública. El panel del boss no usa .is-public. */
+.bracket-app.is-public {
+  --ink: #1c1915;
+  --muted: #6f675f;
+  --line: #e3dacb;
+  --card: #fffdf8;
+  background: #f4efe6;
+  color: var(--ink);
+  font-family: "Source Sans 3", "Avenir Next", system-ui, sans-serif;
+  padding: 8px 20px 48px;
+}
+.bracket-app.is-public h1,
+.bracket-app.is-public h2 {
+  font-family: Fraunces, "Times New Roman", serif;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+}
+.bracket-app.is-public h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); margin: 0; }
+.bracket-app.is-public .sub { max-width: 38rem; font-size: 1.05rem; line-height: 1.45; }
+.bracket-app.is-public .live i {
+  background: #1e4a38;
+  box-shadow: 0 0 0 0 rgb(30 74 56 / .45);
+}
+.bracket-app.is-public .frame {
+  background-color: #fffdf8;
+  background-image: radial-gradient(#e3dacb 1px, transparent 1px);
+  border-color: #e3dacb;
+}
+.bracket-app.is-public .slot.in { background: #e7f2eb; }
+.bracket-app.is-public .slot.in .fate { color: #1e4a38; }
+.bracket-app.is-public .champ.filled,
+.bracket-app.is-public .leader.champ {
+  border-color: #9a6b12;
+  background: #fffdf8;
+}
+.bracket-app.is-public .leader.champ .who,
+.bracket-app.is-public .champ .fate { color: #9a6b12; }
+.bracket-app.is-public button.leader {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  width: auto;
+}
+.bracket-app.is-public .chip { cursor: pointer; }
+.bracket-app.is-public .face { border-color: #fffdf8; }
+
+.sim { margin: 8px 4px 6px; }
+.sim-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.sim h2 { margin: 0; font-size: 1.7rem; }
+.sim-head p { margin: 4px 0 0; color: #6f675f; max-width: 36rem; }
+.sim-round { margin: 0; font-weight: 700; color: #1e4a38; }
+.mesas { display: grid; gap: 12px; margin-top: 12px; }
+.mesa {
+  background: #fffdf8;
+  border: 1px solid #e3dacb;
+  border-radius: 16px;
+  padding: 12px 14px;
+}
+.mesa.is-empty { border-style: dashed; }
+.mesa-k {
+  margin: 0 0 4px;
+  font-size: 12px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #6f675f;
+  font-weight: 700;
+}
+.mesa .chip { min-height: 44px; }
+.mesa .chip + .chip,
+.mesa .chip + .sim-empty,
+.mesa .sim-empty + .chip { border-top: 1px solid #e3dacb; }
+.sim-empty { margin: 0; padding: 12px 0; text-align: center; color: #6f675f; }
+.sim-wait { margin-top: 10px; }
+
+.rounds { display: none; }
+.round-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; }
+.round-tabs button {
+  min-height: 44px;
+  flex: none;
+  border-radius: 999px;
+  border: 1px solid #e3dacb;
+  background: #fffdf8;
+  color: #1c1915;
+  font: inherit;
+  font-weight: 700;
+  padding: 0 14px;
+  cursor: pointer;
+}
+.round-tabs button.on { background: #1e4a38; color: #f4efe6; border-color: #1e4a38; }
+.phone-match {
+  background: #fffdf8;
+  border: 1px solid #e3dacb;
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.phone-kicker {
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 12px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #6f675f;
+  font-weight: 700;
+  border-bottom: 1px solid #e3dacb;
+}
+.phone-match .slot { min-height: 48px; }
+
+.how {
+  display: grid;
+  gap: 16px;
+  margin: 28px 4px 0;
+  padding-top: 20px;
+  border-top: 1px solid #e3dacb;
+}
+.how h2 { margin: 0; font-size: 1.25rem; }
+.how p { margin: 4px 0 0; color: #6f675f; }
+
+.team-dialog { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; }
+.team-back { position: absolute; inset: 0; border: 0; background: rgb(28 25 21 / .4); cursor: pointer; }
+.team-card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 24rem);
+  background: #fffdf8;
+  border: 1px solid #e3dacb;
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 16px 40px rgb(28 25 21 / .16);
+}
+.team-card-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.team-card h2 { margin: 0; font-size: 1.8rem; }
+.team-card p { margin: 4px 0 0; color: #6f675f; }
+.team-x {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid #e3dacb;
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.team-card ul { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.team-card li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #e3dacb;
+  border-radius: 16px;
+  padding: 10px 12px;
+  font-weight: 650;
+}
+.team-card .face { width: 56px; height: 56px; margin: 0; font-size: 18px; }
+
+@media (min-width: 720px) {
+  .mesas, .how { grid-template-columns: 1fr 1fr; }
+  .how { grid-template-columns: 1fr 1fr 1fr; }
+}
+@media (max-width: 760px) {
+  .bracket-app.is-public { padding: 4px 12px 32px; }
+  .bracket-app.is-public .frame { display: none; }
+  .bracket-app.is-public .rounds { display: block; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bracket-app.is-public .live i { animation: none; }
+}
