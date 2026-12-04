@@ -298,33 +298,27 @@ body.dragging-team, body.dragging-team * { cursor: grabbing !important; }
 .bracket-app.is-public .chip { cursor: pointer; }
 .bracket-app.is-public .face { border-color: #fffdf8; }
 
-.sim { margin: 8px 4px 6px; }
-.sim-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
-.sim h2 { margin: 0; font-size: 1.7rem; }
-.sim-head p { margin: 4px 0 0; color: #6f675f; max-width: 36rem; }
-.sim-round { margin: 0; font-weight: 700; color: #1e4a38; }
-.mesas { display: grid; gap: 12px; margin-top: 12px; }
-.mesa {
+
+.roster { margin: 8px 4px 8px; }
+.roster-head h2, .roster > h2 { margin: 0; font-size: 1.7rem; }
+.roster-head p { margin: 4px 0 0; color: #6f675f; }
+.roster-grid { display: grid; gap: 12px; margin-top: 12px; }
+.roster-card {
   background: #fffdf8;
   border: 1px solid #e3dacb;
   border-radius: 16px;
-  padding: 12px 14px;
+  padding: 14px;
 }
-.mesa.is-empty { border-style: dashed; }
-.mesa-k {
-  margin: 0 0 4px;
-  font-size: 12px;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: #6f675f;
-  font-weight: 700;
+.roster-card h3 {
+  margin: 0 0 10px;
+  font-family: Fraunces, "Times New Roman", serif;
+  font-weight: 560;
+  font-size: 1.35rem;
 }
-.mesa .chip { min-height: 44px; }
-.mesa .chip + .chip,
-.mesa .chip + .sim-empty,
-.mesa .sim-empty + .chip { border-top: 1px solid #e3dacb; }
-.sim-empty { margin: 0; padding: 12px 0; text-align: center; color: #6f675f; }
-.sim-wait { margin-top: 10px; }
+.roster-card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.roster-card li { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 650; }
+.roster-card .face { width: 40px; height: 40px; margin: 0; font-size: 15px; }
+.roster-card .quiet { padding: 0; }
 
 .rounds { display: none; }
 .round-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; }
@@ -408,8 +402,7 @@ body.dragging-team, body.dragging-team * { cursor: grabbing !important; }
 .team-card .face { width: 56px; height: 56px; margin: 0; font-size: 18px; }
 
 @media (min-width: 720px) {
-  .mesas, .how { grid-template-columns: 1fr 1fr; }
-  .how { grid-template-columns: 1fr 1fr 1fr; }
+  .roster-grid, .how { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 760px) {
   .bracket-app.is-public { padding: 4px 12px 32px; }

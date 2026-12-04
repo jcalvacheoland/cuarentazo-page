@@ -182,58 +182,26 @@ export function mountBracket(root, { editable }) {
     </${tag}>`;
   }
 
-  function liveTables() {
-    const rounds = matchRounds(state.size);
-    for (let round = 0; round < rounds; round++) {
-      const matches = state.size / 2 ** (round + 1);
-      const pending = [];
-      for (let match = 0; match < matches; match++) {
-        const advanced = teamAt(round + 1, Math.floor(match / 2), match % 2);
-        if (advanced) continue;
-        const home = teamAt(round, match, 0);
-        const away = teamAt(round, match, 1);
-        if (!home && !away) continue;
-        pending.push({ home, away });
-      }
-      if (pending.length) {
-        return {
-          label: roundName(state.size, round),
-          tables: pending.slice(0, 4),
-          waiting: Math.max(0, pending.length - 4),
-        };
-      }
-    }
-    return { label: '', tables: [], waiting: 0 };
-  }
-
-  function sideRow(teamId) {
-    if (!teamId) return '<p class="sim-empty">Por definir</p>';
-    return chip(teamId, null, '');
-  }
-
-  function simHtml() {
+  function rosterHtml() {
     if (editable || !state) return '';
-    const { label, tables, waiting } = liveTables();
-    const cards = tables.length
-      ? tables.map((table, index) => (
-        `<article class="mesa"><p class="mesa-k">Mesa ${index + 1}</p>${sideRow(table.home)}${sideRow(table.away)}</article>`
-      )).join('')
-      : [1, 2, 3, 4].map((mesa) => (
-        `<article class="mesa is-empty"><p class="mesa-k">Mesa ${mesa}</p><p class="quiet">Libre</p></article>`
-      )).join('');
-    const wait = waiting
-      ? `<p class="quiet sim-wait">Quedan ${waiting} ${waiting === 1 ? 'partido' : 'partidos'} para la siguiente tanda.</p>`
-      : '';
-    return `<section class="sim" aria-label="Simulador">
-      <div class="sim-head">
-        <div>
-          <h2>Simulador</h2>
-          <p>Se juegan 3 o 4 partidas a la vez. Cada mesa es una pareja contra otra.</p>
-        </div>
-        ${label ? `<p class="sim-round">${esc(label)}</p>` : ''}
+    if (!state.teams.length) {
+      return `<section class="roster" aria-label="Equipos">
+        <h2>Equipos</h2>
+        <p class="quiet">Todavía no hay equipos cargados.</p>
+      </section>`;
+    }
+    const cards = state.teams.map((team) => {
+      const people = team.members.length
+        ? team.members.map((member) => `<li>${face(member.name, member.photoUrl)}<span>${esc(member.name)}</span></li>`).join('')
+        : '<li class="quiet">Sin jugadores cargados</li>';
+      return `<article class="roster-card"><h3>${esc(team.name)}</h3><ul>${people}</ul></article>`;
+    }).join('');
+    return `<section class="roster" aria-label="Equipos">
+      <div class="roster-head">
+        <h2>Equipos</h2>
+        <p>Cada pareja y quiénes la conforman.</p>
       </div>
-      <div class="mesas">${cards}</div>
-      ${wait}
+      <div class="roster-grid">${cards}</div>
     </section>`;
   }
 
@@ -264,8 +232,7 @@ export function mountBracket(root, { editable }) {
   function howHtml() {
     if (editable) return '';
     return `<section class="how" aria-label="Cómo se lee el cuadro">
-      <article><h2>Entran en parejas</h2><p>Cada equipo son dos jugadores. Toca el nombre para verlos.</p></article>
-      <article><h2>De a 3 o 4 mesas</h2><p>En el simulador no juegan todos juntos: salen hasta cuatro partidas a la vez.</p></article>
+      <article><h2>Los equipos</h2><p>Cada pareja son dos jugadores. Se ven arriba, con nombre y foto.</p></article>
       <article><h2>Quien gana, pasa</h2><p>El que clasifica sigue en el cuadro. La última casilla es el campeón.</p></article>
     </section>`;
   }
@@ -361,7 +328,7 @@ export function mountBracket(root, { editable }) {
     const title = editable ? 'Eliminatorias' : 'Cuarentazo';
     const sub = editable
       ? 'Arrastra quién clasifica y quién no.'
-      : 'Eliminatorias en vivo. En el simulador se juegan 3 o 4 partidas a la vez. Toca una pareja para ver quiénes son.';
+      : 'Eliminatorias en vivo. Arriba están los equipos y quiénes los conforman.';
     root.innerHTML = `<div class="bracket-app ${mode}">
       <header class="top">
         <div>
@@ -371,7 +338,7 @@ export function mountBracket(root, { editable }) {
         </div>
         <span class="live" data-live><i></i><span data-live-text>En vivo</span></span>
       </header>
-      ${state ? simHtml() : ''}
+      ${state ? rosterHtml() : ''}
       <div class="leaders">${state ? leadersHtml() : ''}</div>
       ${state && editable ? toolsHtml() : ''}
       <p class="toast" hidden></p>
