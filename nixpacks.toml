@@ -1,0 +1,4 @@
+# Nixpacks 1.41 instala Node junto con Bun y, si no se indica versión,
+# pide Node 18, que ya no está en su nixpkgs.
+[variables]
+NIXPACKS_NODE_VERSION = "22"
