@@ -8,6 +8,7 @@ import { migrateApp, startKeepAlive } from './db';
 import { apiErrorHandler } from './http-error';
 import { getSession, requireBossApi, requireBossPage } from './require-boss';
 import { playersRouter } from './routes/players';
+import { bracketRouter } from './routes/bracket';
 import { teamsRouter } from './routes/teams';
 import { ensureBucket } from './storage';
 
@@ -27,9 +28,19 @@ app.all('/api/auth/{*any}', toNodeHandler(auth));
 
 app.use(express.json());
 
-// API del panel del boss
+app.use(
+  '/assets',
+  express.static(path.join(import.meta.dirname, 'public'), {
+    setHeaders(res) {
+      res.setHeader('Cache-Control', 'no-store');
+    },
+  }),
+);
+
+// API del panel del boss. El cuadro se lee en público; escribirlo solo puede el boss.
 app.use('/api/players', requireBossApi, playersRouter);
 app.use('/api/teams', requireBossApi, teamsRouter);
+app.use('/api/bracket', bracketRouter);
 app.use('/api', apiErrorHandler);
 
 // Página principal: donde entra la gente

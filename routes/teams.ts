@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { PoolClient } from 'pg';
 import { pool, withTransaction } from '../db';
 import { HttpError, parseName } from '../http-error';
+import { notifyBracket } from '../live';
 import { photoUrl } from '../storage';
 
 export const TEAM_SIZE = 2;
@@ -96,6 +97,7 @@ teamsRouter.post('/', async (req, res) => {
     await setMembers(client, rows[0]!.id, memberIds);
     return rows[0]!.id;
   });
+  await notifyBracket();
   res.status(201).json((await findTeams(id))[0]);
 });
 
@@ -107,6 +109,7 @@ teamsRouter.put('/:id', async (req, res) => {
     await client.query('update teams set name = $1 where id = $2', [name, req.params.id]);
     await setMembers(client, req.params.id, memberIds);
   });
+  await notifyBracket();
   res.json((await findTeams(req.params.id))[0]);
 });
 
@@ -114,5 +117,6 @@ teamsRouter.delete('/:id', async (req, res) => {
   // Los jugadores del equipo quedan sin equipo (on delete set null)
   const { rowCount } = await pool.query('delete from teams where id = $1', [req.params.id]);
   if (!rowCount) throw new HttpError(404, 'El equipo no existe');
+  await notifyBracket();
   res.status(204).end();
 });

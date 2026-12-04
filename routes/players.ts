@@ -2,6 +2,7 @@ import { Router, type Request } from 'express';
 import multer from 'multer';
 import { pool, withTransaction } from '../db';
 import { HttpError, parseName } from '../http-error';
+import { notifyBracket } from '../live';
 import { deletePhoto, MAX_PHOTO_BYTES, PHOTO_TYPES, photoUrl, uploadPhoto } from '../storage';
 import { assertTeamHasRoom } from './teams';
 
@@ -72,6 +73,7 @@ playersRouter.post('/', upload.single('photo'), async (req, res) => {
       );
       return rows[0]!.id;
     });
+    await notifyBracket();
     res.status(201).json((await findPlayers(id))[0]);
   } catch (err) {
     await deletePhoto(photoPath); // no dejar fotos huérfanas
@@ -108,6 +110,7 @@ playersRouter.put('/:id', upload.single('photo'), async (req, res) => {
     throw err;
   }
   await deletePhoto(oldPhotoPath); // la foto anterior ya no se usa
+  await notifyBracket();
   res.json((await findPlayers(id))[0]);
 });
 
@@ -118,5 +121,6 @@ playersRouter.delete('/:id', async (req, res) => {
   );
   if (!rows[0]) throw new HttpError(404, 'El jugador no existe');
   await deletePhoto(rows[0].photo_path);
+  await notifyBracket();
   res.status(204).end();
 });

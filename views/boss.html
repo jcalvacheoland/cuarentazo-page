@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Cuarentazo · Boss</title>
+  <link rel="stylesheet" href="/assets/bracket.css" />
   <style>
     :root {
       --bg: #1c1917; --surface: #292524; --border: #44403c;
@@ -15,6 +16,7 @@
              padding: 16px; border-bottom: 1px solid var(--border); }
     header h1 { margin: 0; font-size: 1.25rem; }
     main { max-width: 960px; margin: 0 auto; padding: 16px; }
+    body.showing-bracket main { max-width: 1180px; }
     button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
              background: transparent; color: inherit; cursor: pointer; }
     button.primary { background: var(--accent); color: #1c1917; border: none; font-weight: 600; }
@@ -62,6 +64,7 @@
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected="true" data-tab="players">Jugadores</button>
       <button role="tab" aria-selected="false" data-tab="teams">Equipos</button>
+      <button role="tab" aria-selected="false" data-tab="bracket">Eliminatoria</button>
     </div>
 
     <section id="tab-players">
@@ -79,6 +82,8 @@
       </div>
       <div class="grid" id="teams-list"></div>
     </section>
+
+    <section id="tab-bracket" hidden></section>
   </main>
 
   <!-- Formulario de jugador -->
@@ -152,6 +157,8 @@
         document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b === btn));
         $('#tab-players').hidden = btn.dataset.tab !== 'players';
         $('#tab-teams').hidden = btn.dataset.tab !== 'teams';
+        $('#tab-bracket').hidden = btn.dataset.tab !== 'bracket';
+        document.body.classList.toggle('showing-bracket', btn.dataset.tab === 'bracket');
       });
     });
 
@@ -368,6 +375,10 @@
     });
 
     load().catch((err) => alert(err.message));
+  </script>
+  <script type="module">
+    import { mountBracket } from '/assets/bracket.js';
+    mountBracket(document.querySelector('#tab-bracket'), { editable: true });
   </script>
 </body>
 </html>

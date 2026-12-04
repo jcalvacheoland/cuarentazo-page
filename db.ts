@@ -42,8 +42,26 @@ export async function migrateApp() {
 
     create index if not exists players_team_id_idx on players(team_id);
 
+    -- Cuadro de eliminatorias: un solo tamaño (4, 8, 16 o 32) y las casillas ocupadas.
+    create table if not exists bracket_settings (
+      id int primary key default 1 check (id = 1),
+      size int not null default 8 check (size in (4, 8, 16, 32))
+    );
+
+    insert into bracket_settings (id, size) values (1, 8) on conflict (id) do nothing;
+
+    create table if not exists bracket_slots (
+      round int not null check (round >= 0),
+      match_index int not null check (match_index >= 0),
+      side smallint not null check (side in (0, 1)),
+      team_id uuid references teams(id) on delete set null,
+      primary key (round, match_index, side)
+    );
+
     alter table teams enable row level security;
     alter table players enable row level security;
+    alter table bracket_settings enable row level security;
+    alter table bracket_slots enable row level security;
     alter table "user" enable row level security;
     alter table "session" enable row level security;
     alter table "account" enable row level security;
